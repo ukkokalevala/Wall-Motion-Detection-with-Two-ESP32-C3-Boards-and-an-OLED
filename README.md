@@ -53,18 +53,5 @@ Links:
 
 ESPectre library: [link]
 
-Code (Board A / Board B): [link]
-
 Arduino IDE: https://www.arduino.cc/en/software
 
-Chapters:
-0:00 Intro
-0:20 What it does
-0:45 How it works
-1:15 Hardware
-1:50 Software setup
-2:30 Calibration and testing
-3:10 Placement tips
-3:35 Outro
-
-Tags: ESP32, ESP32-C3, WiFi sensing, WiFi CSI, through-wall motion detection, ESPectre, Arduino, OLED, motion detection, RF sensing, Channel State Information, DIY radar, ESP-NOW
