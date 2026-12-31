@@ -1,0 +1,98 @@
+// With OLED (Receiver + Display)
+#include <Arduino.h>
+#include <WiFi.h>
+#include <ESPectre.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+// ===== CONFIG =====
+const char* WIFI_SSID = "YOUR_SSID";
+const char* WIFI_PASS = "YOUR_PASSWORD";
+const char* NAME = "BOARD-A";
+
+const int LED_RED   = 3;   // motion
+const int LED_GREEN = 4;   // idle
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+// ==================
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+
+ESPectre sensor;
+bool reportPending = false;
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+
+  // LEDs
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  digitalWrite(LED_RED, LOW);
+  digitalWrite(LED_GREEN, LOW);
+
+  // OLED (SDA=GPIO7, SCL=GPIO6 — your wiring)
+  Wire.begin(7, 6);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("OLED init failed");
+  }
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println(NAME);
+  display.println("Connecting...");
+  display.display();
+
+  // WiFi
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+
+  // ESPectre callbacks
+  sensor.onReady([](bool ready) { reportPending = true; });
+  sensor.onMotion([](bool motion) { reportPending = true; });
+
+  if (!sensor.begin()) {
+    Serial.println("ESPectre start failed");
+    display.clearDisplay();
+    display.setCursor(0, 0);
+    display.println("Sensor Error");
+    display.display();
+  }
+}
+
+void loop() {
+  sensor.loop();
+
+  if (reportPending) {
+    reportPending = false;
+
+    display.clearDisplay();
+    display.setCursor(0, 0);
+    display.println(NAME);
+
+    if (!sensor.ready()) {
+      Serial.println("Sensing unavailable");
+      display.println("Calibrating...");
+      digitalWrite(LED_RED, LOW);
+      digitalWrite(LED_GREEN, LOW);
+    } else {
+      bool motion = sensor.motion();
+      Serial.println(motion ? "Motion" : "Idle");
+      display.println(motion ? "MOTION" : "Idle");
+      display.print("Score: ");
+      display.println(sensor.movement(), 1);
+      display.print("Thr: ");
+      display.println(sensor.threshold(), 1);
+
+      digitalWrite(LED_RED,   motion ? HIGH : LOW);
+      digitalWrite(LED_GREEN, motion ? LOW  : HIGH);
+    }
+    display.display();
+  }
+
+  delay(10);
+}
