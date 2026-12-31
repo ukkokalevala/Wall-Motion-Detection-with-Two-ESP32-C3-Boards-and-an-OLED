@@ -1,0 +1,34 @@
+// No OLED (Transmitter Only)
+#include <Arduino.h>
+#include <WiFi.h>
+#include <ESPectre.h>
+
+const char* WIFI_SSID = "YOUR_SSID";
+const char* WIFI_PASS = "YOUR_PASSWORD";
+const char* NAME = "BOARD-B";
+
+ESPectre sensor;
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+
+  sensor.onReady([](bool ready) {
+    Serial.println(ready ? "Ready" : "Not ready");
+  });
+  sensor.onMotion([](bool motion) {
+    Serial.println(motion ? "Motion" : "Idle");
+  });
+
+  if (!sensor.begin()) {
+    Serial.println("ESPectre start failed");
+  }
+}
+
+void loop() {
+  sensor.loop();
+  delay(10);
+}
